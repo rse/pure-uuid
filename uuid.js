@@ -738,6 +738,33 @@
         UUID.prototype = new Array(16)
     UUID.prototype.constructor = UUID
 
+    /*  encode a string as a binary string of its UTF-8 octets, so that
+        name-based UUIDs hash the canonical UTF-8 representation of the name
+        (RFC 4122 / RFC 9562) instead of the low byte of each UTF-16 code unit  */
+    const utf8 = function (s) {
+        s = String(s)
+        let result = ""
+        for (let i = 0; i < s.length; i++) {
+            let c = s.charCodeAt(i)
+            if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+                const d = s.charCodeAt(i + 1)
+                if (d >= 0xDC00 && d <= 0xDFFF) {
+                    c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00)
+                    i++
+                }
+            }
+            if (c < 0x80)
+                result += String.fromCharCode(c)
+            else if (c < 0x800)
+                result += String.fromCharCode(0xC0 | (c >> 6), 0x80 | (c & 0x3F))
+            else if (c < 0x10000)
+                result += String.fromCharCode(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F))
+            else
+                result += String.fromCharCode(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 0x3F), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F))
+        }
+        return result
+    }
+
     /*  API method: generate a particular UUID  */
     UUID.prototype.make = function (version) {
         let i
@@ -803,7 +830,7 @@
             )
             for (i = 0; i < 16; i++)
                 input += String.fromCharCode(nsUUID[i])
-            input += arguments[2]
+            input += utf8(arguments[2])
             const s = version === 3 ? md5(input) : sha1(input)
             for (i = 0; i < 16; i++)
                 uuid[i] = s.charCodeAt(i)
