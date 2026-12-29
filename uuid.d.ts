@@ -115,7 +115,8 @@ interface UUIDConstructor {
    *  Create a new UUID instance of a specific name-based version.
    *  @param version - UUID version (3=MD5-based or 5=SHA-1-based)
    *  @param ns - Namespace (e.g., "ns:URL", "ns:DNS", "ns:OID", "ns:X500" or a UUID string)
-   *  @param data - Data to hash within the namespace
+   *  @param data - Data to hash within the namespace (always hashed as its UTF-8 octets, so do not
+   *  pre-encode it; for non-ASCII data the resulting UUID differs from the one of versions <= 2.0.0)
    */
   new(version: number, ns: string, data: string): UUID
 }

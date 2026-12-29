@@ -104,5 +104,48 @@ describe("UUID base functionality", function () {
         expect(function () { new UUID().parse("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx") })
             .to.throw(Error)
     })
+
+    describe("v3/v5 name encoding (issue #23)", function () {
+        it("should hash the UTF-8 octets of non-ASCII names", function () {
+            expect(new UUID(5, "ns:DNS", "中").format())
+                .to.be.equal("ad1bae94-d609-5725-9706-80cd192d42cc")
+            expect(new UUID(5, "ns:URL", "https://example.com/ą").format())
+                .to.be.equal("fb6b55e3-d30f-5e3b-a2f9-e77f007424d2")
+            expect(new UUID(5, "ns:DNS", "ä").format())
+                .to.be.equal("9a19591e-af5b-586d-b161-7f93e6b7e37e")
+            expect(new UUID(3, "ns:DNS", "ä").format())
+                .to.be.equal("4f840a61-4c5a-3476-8578-886d1829292b")
+        })
+        it("should not collide names that differ only in the high byte", function () {
+            expect(new UUID(5, "ns:DNS", "中").format())
+                .to.not.equal(new UUID(5, "ns:DNS", "-").format())
+            expect(new UUID(5, "ns:DNS", "-").format())
+                .to.be.equal("d6591652-10f6-55ff-bde7-c359b1ed4789")
+        })
+        it("should hash names outside the BMP as UTF-8", function () {
+            expect(new UUID(5, "ns:DNS", "😀").format())
+                .to.be.equal("52096f1e-2b44-5520-929f-9e587f0f4899")
+            expect(new UUID(3, "ns:DNS", "😀").format())
+                .to.be.equal("4ee426a1-9210-355a-9c1d-505466d19eb5")
+            expect(new UUID(5, "ns:DNS", "a😀b").format())
+                .to.be.equal("ff50600e-5250-50b2-9c49-d1fee015a8a9")
+            expect(new UUID(3, "ns:URL", "é€中😀").format())
+                .to.be.equal("d527c7df-6050-37bc-ad82-a8c2ca2d3632")
+        })
+        it("should hash unpaired surrogates as U+FFFD", function () {
+            expect(new UUID(5, "ns:DNS", "\uD800").format())
+                .to.be.equal("67d0a96b-f0b9-5bb4-b673-a604fae2abbb")
+            expect(new UUID(3, "ns:DNS", "a\uDC00b").format())
+                .to.be.equal("894fcdec-55e7-3a23-aed3-eba7b2911f08")
+            expect(new UUID(5, "ns:DNS", "\uD800\uD83D\uDE00").format())
+                .to.be.equal("716509a9-89be-59c9-bf1c-71c040f006c7")
+        })
+        it("should keep ASCII names unchanged", function () {
+            expect(new UUID(3, "ns:URL", "foo").format())
+                .to.be.equal("a5bf60bd-fe2d-3fac-bbd7-404751e6ca66")
+            expect(new UUID(5, "ns:URL", "foo").format())
+                .to.be.equal("7da78284-2f14-5e7f-95e1-baaa9027c26f")
+        })
+    })
 })
 
